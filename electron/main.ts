@@ -7,10 +7,6 @@ import { getDb, getUserByUsername, getUserSecurityQuestion } from './db/index.js
 
 const require = createRequire(import.meta.url)
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
-const bcryptjs = require('bcryptjs')
-const xlsx = require('node-xlsx')
-const PizZip = require('pizzip')
-const Docxtemplater = require('docxtemplater')
 
 // The built directory structure
 //
@@ -72,14 +68,15 @@ app.on('activate', () => {
 })
 
 app.whenReady().then(() => {
-  getDb()
   createWindow()
+  getDb()
 })
 
 // --- Auth IPC handlers ---
 
 ipcMain.handle('auth:login', async (_event, args: { username: string; password: string }) => {
   try {
+    const bcryptjs = require('bcryptjs')
     const user = getUserByUsername(args.username)
     if (!user) {
       return { success: false, error: 'Invalid username or password.' }
@@ -108,6 +105,7 @@ ipcMain.handle('auth:getSecurityQuestion', async (_event, args: { username: stri
 
 ipcMain.handle('auth:verifySecurityAnswer', async (_event, args: { username: string; answer: string }) => {
   try {
+    const bcryptjs = require('bcryptjs')
     const user = getUserByUsername(args.username)
     if (!user) {
       return { success: false, error: 'User not found.' }
@@ -154,6 +152,7 @@ ipcMain.handle('dialog:confirm', async (_event, args: { title: string; message: 
 
 ipcMain.handle('excel:read', async (_event, args: { filePath: string }) => {
   try {
+    const xlsx = require('node-xlsx')
     const sheets = xlsx.parse(args.filePath)
     const firstSheet = sheets[0]
     const data = firstSheet.data as (string | number | null)[][]
@@ -185,6 +184,7 @@ ipcMain.handle('excel:write', async (_event, args: {
   rows: Record<string, string>[]
 }) => {
   try {
+    const xlsx = require('node-xlsx')
     const data: string[][] = [args.headers]
 
     for (const row of args.rows) {
@@ -218,6 +218,8 @@ function uniqueFilename(folderPath: string, baseName: string): string {
 
 ipcMain.handle('document:generate', async (_event, args: { rows: Record<string, string>[] }) => {
   try {
+    const PizZip = require('pizzip')
+    const Docxtemplater = require('docxtemplater')
     const templatePath = (() => {
       const prodPath = path.join(__dirname, 'templates', 'dp_extension.docx')
       const devPath = path.join(process.env.APP_ROOT!, 'src', 'templates', 'dp_extension.docx')
